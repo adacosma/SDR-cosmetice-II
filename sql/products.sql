@@ -1,0 +1,14 @@
+CREATE TABLE products (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    label VARCHAR(100),
+    brand VARCHAR(255),
+    name VARCHAR(255) NOT NULL,
+    price DOUBLE PRECISION,
+    ingredients TEXT,
+
+    combination BOOLEAN DEFAULT FALSE,
+    dry BOOLEAN DEFAULT FALSE,
+    normal BOOLEAN DEFAULT FALSE,
+    oily BOOLEAN DEFAULT FALSE,
+    sensitive BOOLEAN DEFAULT FALSE
+);
