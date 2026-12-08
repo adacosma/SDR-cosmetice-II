@@ -9,16 +9,16 @@ project_root = Path(__file__).resolve().parent.parent
 load_dotenv(project_root / ".env")
 
 DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "localhost"),
-    "database": os.getenv("DB_NAME", "skincare_products"),
-    "user": os.getenv("DB_USER", "postgres"),
-    "password": os.getenv("DB_PASSWORD", ""),
-    "port": int(os.getenv("DB_PORT", "5432")),
+    "host": os.getenv("DB_HOST"),
+    "database": os.getenv("DB_NAME"),
+    "user": os.getenv("DB_USER"),
+    "password": os.getenv("DB_PASSWORD"),
+    "port": os.getenv("DB_PORT")
 }
 
 RANDOM_SEED = 42
 NUM_USERS = 200
-PLAIN_PASSWORD = "password123"
+PLAIN_PASSWORD = str(os.getenv("USERS_PASS"))
 
 FIRST_NAMES = [
     "ana", "elena", "maria", "ioana", "andreea", "diana", "raluca", "bianca", "teodora", "alexandra",
@@ -50,9 +50,6 @@ def hash_password(plain_password: str) -> str:
 
 def generate_users(count: int = NUM_USERS, plain_password: str = PLAIN_PASSWORD):
     combos = [(fn, ln) for fn in FIRST_NAMES for ln in LAST_NAMES]
-
-    if len(combos) < count:
-        raise ValueError(f"Nu sunt suficiente combinatii unice de nume pentru {count} utilizatori.")
 
     selected_combos = random.sample(combos, count)
     password_hash = hash_password(plain_password)
