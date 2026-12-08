@@ -25,7 +25,7 @@ def preprocess_cosmetics(input_path: Path, output_path: Path) -> pd.DataFrame:
 
 if __name__ == "__main__":
     project_root = Path(__file__).resolve().parent.parent
-    raw_file = project_root / "cosmetics.csv"
+    raw_file = project_root / "data" / "cosmetics.csv"
     clean_file = project_root / "data" / "cosmetics_preprocessed.csv"
 
     preprocess_cosmetics(raw_file, clean_file)
