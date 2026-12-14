@@ -14,9 +14,11 @@ export interface LoginData {
 }
 
 export interface AuthResponse {
-    id: number;
+    userId: number;
     username: string;
     email: string;
+    skinType: string;
+    token: string;
 }
 
 export async function register(data: RegisterData): Promise<AuthResponse> {
@@ -52,8 +54,9 @@ export async function login(data: LoginData): Promise<AuthResponse> {
 
     const user: AuthResponse = await response.json();
 
-    localStorage.setItem("skinmatch_user_id", String(user.id));
+    localStorage.setItem("skinmatch_user_id", String(user.userId));
     localStorage.setItem("skinmatch_username", user.username);
+    localStorage.setItem("skinmatch_token", user.token);
 
     return user;
 }
