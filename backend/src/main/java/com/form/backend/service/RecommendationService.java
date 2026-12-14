@@ -20,24 +20,14 @@ public class RecommendationService {
 
     private final RestClient restClient;
 
-    public RecommendationService(
-            @Value("${recommendation.api.url}") String pythonApiUrl
-    ) {
-        this.restClient = RestClient.builder()
-                .baseUrl(pythonApiUrl)
-                .build();
+    public RecommendationService(@Value("${recommendation.api.url}") String pythonApiUrl) {
+        this.restClient = RestClient.builder().baseUrl(pythonApiUrl).build();
     }
 
     public JsonNode getRecommendations(RecommendationRequest request) {
 
-        if (request.userId() == null ||
-                request.candidateProductIds() == null ||
-                request.candidateProductIds().isEmpty()) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid data provided."
-            );
+        if (request.userId() == null || request.candidateProductIds() == null || request.candidateProductIds().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid data provided.");
         }
 
         int limit = request.limit() == null ? 5 : request.limit();
@@ -45,14 +35,10 @@ public class RecommendationService {
         Map<String, Object> pythonRequest = new HashMap<>();
 
         pythonRequest.put("user_id", request.userId());
-        pythonRequest.put(
-                "candidate_product_ids",
-                request.candidateProductIds()
-        );
+        pythonRequest.put("candidate_product_ids", request.candidateProductIds());
         pythonRequest.put("limit", limit);
 
         try {
-
             return restClient.post()
                     .uri("/recommendations")
                     .body(pythonRequest)
@@ -60,11 +46,7 @@ public class RecommendationService {
                     .body(JsonNode.class);
 
         } catch (RestClientException exception) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_GATEWAY,
-                    "No python response."
-            );
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No python response.");
         }
     }
 }

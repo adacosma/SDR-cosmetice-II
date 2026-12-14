@@ -35,8 +35,7 @@ public class ProductService {
                 .filter(product ->
                         category == null ||
                                 category.isBlank() ||
-                                (product.getLabel() != null &&
-                                        product.getLabel().equalsIgnoreCase(category))
+                                (product.getLabel() != null && product.getLabel().equalsIgnoreCase(category))
                 )
                 .map(ProductResponse::from)
                 .toList();
@@ -50,11 +49,8 @@ public class ProductService {
         boolean oily = Boolean.TRUE.equals(product.getOily());
         boolean sensitive = Boolean.TRUE.equals(product.getSensitive());
 
-        boolean allFalse = !combination && !dry && !normal
-                && !oily && !sensitive;
-
-        boolean allTrue = combination && dry && normal
-                && oily && sensitive;
+        boolean allFalse = !combination && !dry && !normal && !oily && !sensitive;
+        boolean allTrue = combination && dry && normal && oily && sensitive;
 
         if (allFalse || allTrue) {
             return true;
