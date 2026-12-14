@@ -1,25 +1,25 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 export function getToken() {
   return localStorage.getItem("skinmatch_token");
 }
 
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = getToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+export async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
+    const token = localStorage.getItem("skinmatch_token");
 
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed (${response.status})`);
-  }
+    const response = await fetch(`${API_BASE_URL}${url}`, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...options.headers,
+        },
+    });
 
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+    if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || "Request failed.");
+    }
+
+    return response.json();
 }

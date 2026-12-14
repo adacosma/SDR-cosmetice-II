@@ -1,12 +1,21 @@
 import { apiRequest } from "./api";
 
 export interface Recommendation {
-  productId: number;
-  score?: number;
+  id: number;
+  final_score: number;
+  content_score?: number;
+  collaborative_score?: number;
+  recommendation_method?: string;
+}
+
+export interface RecommendationResponse {
+  user_id: number;
+  count: number;
+  recommendations: Recommendation[];
 }
 
 export function getRecommendations(userId: number, candidateProductIds: number[], limit = 5) {
-  return apiRequest<Recommendation[]>("/api/recommendations", {
+  return apiRequest<RecommendationResponse>("/api/recommendations", {
     method: "POST",
     body: JSON.stringify({ userId, candidateProductIds, limit }),
   });

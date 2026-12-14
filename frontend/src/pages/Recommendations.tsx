@@ -50,7 +50,7 @@ export default function Recommendations() {
                 5
             );
 
-            const ids = result.map((r) => typeof r === "number" ? r : r.productId);
+            const ids = result.recommendations.map((r) => Number(r.id));
 
             setRecommended(
                 ids.map((id) => products.find((p) => p.id === id))
