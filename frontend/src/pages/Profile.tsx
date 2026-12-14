@@ -1,81 +1,127 @@
 import { useEffect, useState } from "react";
+import ProductDetailsModal from "../components/ProductDetailsModal";
 import RatingStars from "../components/RatingStars";
+import { getProducts } from "../services/productService";
 import {
     getUserProfile,
     updateSkinType,
+    type RatedProduct,
     type UserProfile,
 } from "../services/userService";
-import type { SkinType } from "../types/Product";
+import type { Product, SkinType } from "../types/Product";
 
-const skinTypeOptions: { value: SkinType; label: string }[] = [
-    { value: "Dry", label: "Dry" },
-    { value: "Oily", label: "Oily" },
-    { value: "Normal", label: "Normal" },
-    { value: "Combination", label: "Combination" },
-    { value: "Sensitive", label: "Sensitive" },
+const SKIN_TYPES: SkinType[] = [
+    "Dry",
+    "Oily",
+    "Normal",
+    "Combination",
+    "Sensitive",
 ];
 
+type RatedItem = RatedProduct & {
+    averageRating?: number | null;
+    ratingCount?: number | null;
+};
+
+interface ModalDetails {
+    product: Product;
+    userRating: number;
+    averageRating: number | null;
+    ratingCount: number | null;
+}
+
 export default function Profile() {
+    const userId = Number(localStorage.getItem("skinmatch_user_id")) || 0;
     const storedUsername = localStorage.getItem("skinmatch_username");
-    const userId = Number(localStorage.getItem("skinmatch_user_id"));
 
     const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [productsById, setProductsById] = useState<Record<number, Product>>({});
     const [selectedSkinType, setSelectedSkinType] = useState<SkinType | "">("");
-    const [loading, setLoading] = useState<boolean>(Boolean(userId));
-    const [savingSkinType, setSavingSkinType] = useState(false);
+    const [modalDetails, setModalDetails] = useState<ModalDetails | null>(null);
+    const [loading, setLoading] = useState(Boolean(userId));
+    const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const [statusMessage, setStatusMessage] = useState("");
+    const [notice, setNotice] = useState("");
 
     useEffect(() => {
-        if (!userId) {
-            return;
-        }
+        if (!userId) return;
 
-        let cancelled = false;
+        let active = true;
 
-        async function loadProfile() {
-            try {
-                const data = await getUserProfile(userId);
-                if (cancelled) return;
-                setProfile(data);
-                setSelectedSkinType(data.skinType ?? "");
-                setError("");
-            } catch (e) {
-                if (cancelled) return;
-                setError(e instanceof Error ? e.message : "Could not load profile.");
-            } finally {
-                if (!cancelled) {
-                    setLoading(false);
+        Promise.all([
+            getUserProfile(userId),
+            getProducts().catch(() => [] as Product[]),
+        ])
+            .then(([profileData, productsList]) => {
+                if (!active) return;
+                setProfile(profileData);
+                setSelectedSkinType(profileData.skinType ?? "");
+
+                const map: Record<number, Product> = {};
+                for (const p of productsList) {
+                    map[p.id] = p;
                 }
-            }
-        }
-
-        void loadProfile();
+                setProductsById(map);
+                setError("");
+            })
+            .catch((e) => {
+                if (!active) return;
+                setError(e instanceof Error ? e.message : "Could not load profile.");
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
 
         return () => {
-            cancelled = true;
+            active = false;
         };
     }, [userId]);
 
     const handleSaveSkinType = async () => {
-        if (!userId || !selectedSkinType) return;
+        if (!userId || !selectedSkinType || saving) return;
 
-        setSavingSkinType(true);
+        setSaving(true);
         setError("");
-        setStatusMessage("");
+        setNotice("");
 
         try {
             const updated = await updateSkinType(userId, selectedSkinType);
             setProfile(updated);
             setSelectedSkinType(updated.skinType ?? selectedSkinType);
-            setStatusMessage("Skin type has been updated.");
+            setNotice("Skin type has been updated.");
         } catch (e) {
-            setError(
-                e instanceof Error ? e.message : "Could not update skin type."
-            );
+            setError(e instanceof Error ? e.message : "Could not update skin type.");
         } finally {
-            setSavingSkinType(false);
+            setSaving(false);
         }
+    };
+
+    const openProductModal = (item: RatedItem) => {
+        const fallbackProduct: Product = {
+            id: item.productId,
+            name: item.name,
+            brand: item.brand ?? "",
+            label: item.label ?? "",
+            price: Number(item.price ?? 0),
+            ingredients: null,
+            combination: false,
+            dry: false,
+            normal: false,
+            oily: false,
+            sensitive: false,
+        };
+
+        const avg =
+            item.averageRating != null && !Number.isNaN(Number(item.averageRating))
+                ? Number(item.averageRating)
+                : null;
+
+        setModalDetails({
+            product: productsById[item.productId] ?? fallbackProduct,
+            userRating: item.rating,
+            averageRating: avg,
+            ratingCount: item.ratingCount ?? null,
+        });
     };
 
     if (!userId) {
@@ -89,9 +135,7 @@ export default function Profile() {
                     <div className="profile-avatar">♡</div>
                     <div>
                         <h2>{storedUsername || "Welcome to SkinMatch"}</h2>
-                        <p>
-                            Sign in to view your skin type and rated products.
-                        </p>
+                        <p>Sign in to view your skin type and rated products.</p>
                     </div>
                 </section>
                 <div className="notice-state">
@@ -103,13 +147,17 @@ export default function Profile() {
 
     return (
         <main className="page-shell profile-page">
-            <span className="eyebrow">YOUR PERSONAL SPACE</span>
-            <h1>
-                My <em>profile.</em>
-            </h1>
+            <div className="section-title">
+                <div>
+                    <span className="eyebrow">YOUR PERSONAL SPACE</span>
+                    <h1>
+                        My <em>profile.</em>
+                    </h1>
+                </div>
+            </div>
 
             {error && <div className="inline-alert">{error}</div>}
-            {statusMessage && <div className="notice-state">{statusMessage}</div>}
+            {notice && <div className="notice-state">{notice}</div>}
 
             {loading ? (
                 <div className="loading-state">Loading profile...</div>
@@ -118,37 +166,59 @@ export default function Profile() {
                     <>
                         <section className="profile-card">
                             <div className="profile-avatar">♡</div>
-                            <div>
-                                <h2>
-                                    {profile.username || storedUsername || "SkinMatch User"}
-                                </h2>
-                                <p>{profile.email}</p>
-                                <p>Current skin type: {profile.skinType || "Not set"}</p>
+                            <div style={{ flex: 1 }}>
+                                <div
+                                    className="profile-meta"
+                                    style={{ display: "grid", gap: "0.5rem", marginBottom: "1.25rem" }}
+                                >
+                                    <p style={{ margin: 0 }}>
+                                        <strong>Username:</strong>{" "}
+                                        {profile.username || storedUsername || "SkinMatch User"}
+                                    </p>
+                                    <p style={{ margin: 0 }}>
+                                        <strong>Email:</strong> {profile.email || "-"}
+                                    </p>
+                                    <p style={{ margin: 0 }}>
+                                        <strong>Current skin type:</strong> {profile.skinType || "Not set"}
+                                    </p>
+                                </div>
 
-                                <div className="skin-type-editor">
-                                    <label className="field-label">
+                                <div
+                                    className="skin-type-editor"
+                                    style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "flex-end",
+                                        gap: "1rem",
+                                        flexWrap: "wrap",
+                                    }}
+                                >
+                                    <label className="field-label" style={{ margin: 0 }}>
                                         Change skin type
                                         <select
                                             value={selectedSkinType}
                                             onChange={(e) =>
                                                 setSelectedSkinType(e.target.value as SkinType | "")
                                             }
+                                            style={{ marginTop: "0.35rem" }}
                                         >
                                             <option value="">Select a skin type</option>
-                                            {skinTypeOptions.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
+                                            {SKIN_TYPES.map((type) => (
+                                                <option key={type} value={type}>
+                                                    {type}
                                                 </option>
                                             ))}
                                         </select>
                                     </label>
+
                                     <button
                                         type="button"
                                         className="text-button"
-                                        disabled={!selectedSkinType || savingSkinType}
+                                        style={{ marginLeft: "auto", fontWeight: 600 }}
+                                        disabled={!selectedSkinType || saving}
                                         onClick={handleSaveSkinType}
                                     >
-                                        {savingSkinType ? "Saving..." : "Save"}
+                                        {saving ? "Saving..." : "Save"}
                                     </button>
                                 </div>
                             </div>
@@ -169,40 +239,102 @@ export default function Profile() {
                             {profile.ratings.length === 0 ? (
                                 <div className="empty-state">
                                     <span>♡</span>
-                                    <h3>You haven't rated any products yet</h3>
-                                    <p>Go to the catalogue and rate the products you've tried.</p>
+                                    <h3>You haven&apos;t rated any products yet</h3>
+                                    <p>Go to the catalogue and rate the products you&apos;ve tried.</p>
                                 </div>
                             ) : (
                                 <div className="product-grid">
-                                    {profile.ratings.map((item) => (
-                                        <article className="product-card" key={item.productId}>
-                                            <div className="product-card-content">
-                        <span className="eyebrow">
-                          {item.brand || "Brand unavailable"}
-                        </span>
-                                                <h3>{item.name}</h3>
-                                                <p className="product-category">{item.label}</p>
-                                                <div className="product-card-bottom">
-                                                    <strong>
-                                                        {item.price != null
-                                                            ? Number(item.price).toFixed(2)
-                                                            : "-"}
-                                                    </strong>
-                                                    <span className="price-unit">$</span>
+                                    {(profile.ratings as RatedItem[]).map((item) => {
+                                        const avg =
+                                            item.averageRating != null &&
+                                            !Number.isNaN(Number(item.averageRating))
+                                                ? Number(item.averageRating)
+                                                : null;
+
+                                        return (
+                                            <article
+                                                className="product-card"
+                                                key={item.productId}
+                                                onClick={() => openProductModal(item)}
+                                                style={{ cursor: "pointer" }}
+                                            >
+                                                <div className="product-card-content">
+                          <span className="eyebrow">
+                            {item.brand || "Brand unavailable"}
+                          </span>
+                                                    <h3>{item.name}</h3>
+                                                    <p className="product-category">{item.label}</p>
+
+                                                    <div className="product-card-bottom">
+                                                        <strong>
+                                                            {item.price != null
+                                                                ? Number(item.price).toFixed(2)
+                                                                : "-"}
+                                                        </strong>
+                                                        <span className="price-unit">$</span>
+                                                    </div>
+
+                                                    <div className="rate-row">
+                                                        <span>Your rating</span>
+                                                        <RatingStars value={item.rating} />
+                                                    </div>
+
+                                                    <div
+                                                        className="rate-row"
+                                                        style={{
+                                                            display: "flex",
+                                                            justifyContent: "space-between",
+                                                            alignItems: "center",
+                                                        }}
+                                                    >
+                                                        <span>Overall rating</span>
+                                                        <span
+                                                            style={{
+                                                                display: "inline-flex",
+                                                                alignItems: "center",
+                                                                gap: "0.25rem",
+                                                                fontWeight: 700,
+                                                            }}
+                                                        >
+                              {avg != null ? avg.toFixed(1) : "—"}
+                                                            <span
+                                                                aria-hidden="true"
+                                                                style={{ color: "#D4AF37", fontSize: "1.1rem" }}
+                                                            >
+                                ★
+                              </span>
+                                                            {item.ratingCount != null && (
+                                                                <span
+                                                                    style={{
+                                                                        fontWeight: 400,
+                                                                        fontSize: "0.9rem",
+                                                                        color: "#5c4a50",
+                                                                    }}
+                                                                >
+                                  ({item.ratingCount}{" "}
+                                                                    {item.ratingCount === 1 ? "rating" : "ratings"})
+                                </span>
+                                                            )}
+                            </span>
+                                                    </div>
                                                 </div>
-                                                <div className="rate-row">
-                                                    <span>Your rating</span>
-                                                    <RatingStars value={item.rating} />
-                                                </div>
-                                            </div>
-                                        </article>
-                                    ))}
+                                            </article>
+                                        );
+                                    })}
                                 </div>
                             )}
                         </section>
                     </>
                 )
             )}
+
+            <ProductDetailsModal
+                product={modalDetails?.product ?? null}
+                userRating={modalDetails?.userRating ?? null}
+                averageRating={modalDetails?.averageRating ?? null}
+                ratingCount={modalDetails?.ratingCount ?? null}
+                onClose={() => setModalDetails(null)}
+            />
         </main>
     );
 }

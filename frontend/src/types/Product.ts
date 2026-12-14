@@ -10,6 +10,8 @@ export interface Product {
   normal: boolean;
   oily: boolean;
   sensitive: boolean;
+  averageRating?: number | null;
+  ratingCount?: number | null;
 }
 
 export type SkinType = "Dry" | "Oily" | "Normal" | "Combination" | "Sensitive";

@@ -68,13 +68,18 @@ public class UserProfileService {
 
     private RatedProductResponse toRatedProductResponse(Rating rating) {
         Product product = rating.getProduct();
+        Double averageRating = ratingRepository.findAverageRatingByProductId(product.getId());
+        Long ratingCount = ratingRepository.countRatingsByProductId(product.getId());
+
         return new RatedProductResponse(
                 product.getId(),
                 product.getName(),
                 product.getBrand(),
                 product.getLabel(),
                 product.getPrice(),
-                rating.getRating()
+                rating.getRating(),
+                averageRating,
+                ratingCount
         );
     }
 }

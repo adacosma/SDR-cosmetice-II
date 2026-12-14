@@ -1,10 +1,14 @@
 package com.form.backend.service;
 
-
 import com.form.backend.dto.*;
 import com.form.backend.entity.User;
 import com.form.backend.repository.UserRepository;
 import com.form.backend.security.JwtService;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -41,7 +45,7 @@ public class AuthService {
         User user = new User();
         user.setUsername(request.username());
         user.setEmail(request.email());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setPasswordHash(sha256Hex(request.password()));
         user.setSkinType(request.skinType());
 
         user = userRepository.save(user);
@@ -51,9 +55,19 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
 
-        User user = userRepository.findByEmail(request.email()).orElseThrow(() -> new IllegalArgumentException("Invalid login."));
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid login."));
 
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        String storedHash = user.getPasswordHash();
+        boolean matches;
+
+        if (storedHash != null && (storedHash.startsWith("$2a$") || storedHash.startsWith("$2b$") || storedHash.startsWith("$2y$"))) {
+            matches = passwordEncoder.matches(request.password(), storedHash);
+        } else {
+            matches = sha256Hex(request.password()).equalsIgnoreCase(storedHash);
+        }
+
+        if (!matches) {
             throw new IllegalArgumentException("Invalid login.");
         }
 
@@ -71,5 +85,15 @@ public class AuthService {
                 user.getSkinType(),
                 token
         );
+    }
+
+    private String sha256Hex(String rawPassword) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = digest.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashBytes);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
     }
 }

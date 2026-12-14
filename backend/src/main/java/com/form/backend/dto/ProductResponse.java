@@ -1,4 +1,5 @@
 package com.form.backend.dto;
+
 import com.form.backend.entity.Product;
 
 public record ProductResponse(
@@ -12,9 +13,11 @@ public record ProductResponse(
         Boolean dry,
         Boolean normal,
         Boolean oily,
-        Boolean sensitive
+        Boolean sensitive,
+        Double averageRating,
+        Long ratingCount
 ) {
-    public static ProductResponse from(Product product) {
+    public static ProductResponse from(Product product, Double averageRating, Long ratingCount) {
         return new ProductResponse(
                 product.getId(),
                 product.getLabel(),
@@ -26,7 +29,13 @@ public record ProductResponse(
                 product.getDry(),
                 product.getNormal(),
                 product.getOily(),
-                product.getSensitive()
+                product.getSensitive(),
+                averageRating,
+                ratingCount
         );
+    }
+
+    public static ProductResponse from(Product product) {
+        return from(product, null, null);
     }
 }

@@ -6,6 +6,8 @@ public record RatedProductResponse(
         String brand,
         String label,
         Double price,
-        Integer rating
+        Integer rating,
+        Double averageRating,
+        Long ratingCount
 ) {
 }

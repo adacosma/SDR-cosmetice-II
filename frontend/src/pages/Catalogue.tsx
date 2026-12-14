@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import FilterSidebar, { type Filters } from "../components/FilterSidebar";
+import ProductDetailsModal from "../components/ProductDetailsModal";
 import ProductGrid from "../components/ProductGrid";
 import { getProducts } from "../services/productService";
 import { saveRating } from "../services/ratingService";
+import { getUserProfile } from "../services/userService";
 import type { Product, SkinType } from "../types/Product";
 
 const initialFilters: Filters = {
@@ -25,12 +27,29 @@ export default function Catalogue() {
     const [filters, setFilters] = useState(initialFilters);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [userRatingsMap, setUserRatingsMap] = useState<Record<number, number>>({});
 
     useEffect(() => {
         getProducts()
             .then(setProducts)
             .catch((e) => setError(e.message))
             .finally(() => setLoading(false));
+
+        const userId = Number(localStorage.getItem("skinmatch_user_id"));
+        if (userId) {
+            getUserProfile(userId)
+                .then((profile) => {
+                    const map: Record<number, number> = {};
+                    for (const r of profile.ratings) {
+                        map[r.productId] = r.rating;
+                    }
+                    setUserRatingsMap(map);
+                })
+                .catch(() => {
+                    // ignore if profile ratings fail to load
+                });
+        }
     }, []);
 
     const categories = useMemo(
@@ -68,8 +87,12 @@ export default function Catalogue() {
             );
             return;
         }
+        setError("");
         try {
             await saveRating(userId, productId, rating);
+            setUserRatingsMap((prev) => ({ ...prev, [productId]: rating }));
+            const updatedProducts = await getProducts();
+            setProducts(updatedProducts);
         } catch (e) {
             setError(e instanceof Error ? e.message : "Could not save rating.");
         }
@@ -86,8 +109,8 @@ export default function Catalogue() {
                     <p>Explore products and find what fits your routine.</p>
                 </div>
                 <span className="result-count">
-          {filtered.length} {filtered.length === 1 ? "product" : "products"}
-        </span>
+                    {filtered.length} {filtered.length === 1 ? "product" : "products"}
+                </span>
             </div>
 
             <div className="catalog-layout">
@@ -101,10 +124,23 @@ export default function Catalogue() {
                     {loading ? (
                         <div className="loading-state">Loading products...</div>
                     ) : (
-                        <ProductGrid products={filtered} onRate={rate} />
+                        <ProductGrid
+                            products={filtered}
+                            userRatingsMap={userRatingsMap}
+                            onRate={rate}
+                            onSelect={(product) => setSelectedProduct(product)}
+                        />
                     )}
                 </section>
             </div>
+
+            <ProductDetailsModal
+                product={selectedProduct}
+                userRating={
+                    selectedProduct ? (userRatingsMap[selectedProduct.id] ?? null) : null
+                }
+                onClose={() => setSelectedProduct(null)}
+            />
         </main>
     );
 }

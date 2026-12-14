@@ -4,26 +4,56 @@ import com.form.backend.dto.ProductResponse;
 import com.form.backend.entity.Product;
 import com.form.backend.entity.User;
 import com.form.backend.repository.ProductRepository;
+import com.form.backend.repository.RatingRepository;
 import com.form.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ProductService {
 
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final RatingRepository ratingRepository;
 
-    public ProductService(ProductRepository productRepository, UserRepository userRepository) {
+    public ProductService(
+            ProductRepository productRepository,
+            UserRepository userRepository,
+            RatingRepository ratingRepository
+    ) {
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.ratingRepository = ratingRepository;
+    }
+
+    private record RatingStats(Double avg, Long count) {}
+
+    private Map<Long, RatingStats> loadRatingStatsMap() {
+        Map<Long, RatingStats> statsMap = new HashMap<>();
+        for (Object[] row : ratingRepository.findAllProductRatingStats()) {
+            Long productId = ((Number) row[0]).longValue();
+            Double avg = row[1] != null ? ((Number) row[1]).doubleValue() : null;
+            Long count = row[2] != null ? ((Number) row[2]).longValue() : 0L;
+            statsMap.put(productId, new RatingStats(avg, count));
+        }
+        return statsMap;
     }
 
     public List<ProductResponse> getAllProducts() {
+        Map<Long, RatingStats> statsMap = loadRatingStatsMap();
         return productRepository.findAll()
                 .stream()
-                .map(ProductResponse::from)
+                .map(p -> {
+                    RatingStats stats = statsMap.get(p.getId());
+                    return ProductResponse.from(
+                            p,
+                            stats != null ? stats.avg() : null,
+                            stats != null ? stats.count() : 0L
+                    );
+                })
                 .toList();
     }
 
@@ -33,6 +63,7 @@ public class ProductService {
 
         String skinType = user.getSkinType();
         List<Product> products = productRepository.findAll();
+        Map<Long, RatingStats> statsMap = loadRatingStatsMap();
 
         return products.stream()
                 .filter(product -> isCompatible(product, skinType))
@@ -43,7 +74,14 @@ public class ProductService {
                                 category.isBlank() ||
                                 (product.getLabel() != null && product.getLabel().equalsIgnoreCase(category))
                 )
-                .map(ProductResponse::from)
+                .map(p -> {
+                    RatingStats stats = statsMap.get(p.getId());
+                    return ProductResponse.from(
+                            p,
+                            stats != null ? stats.avg() : null,
+                            stats != null ? stats.count() : 0L
+                    );
+                })
                 .toList();
     }
 
