@@ -1,9 +1,7 @@
-
 package com.form.backend.controller;
 
 import com.form.backend.dto.ProductResponse;
 import com.form.backend.service.ProductService;
-
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,8 +17,17 @@ public class ProductController {
         this.productService = productService;
     }
 
+    @GetMapping
+    public List<ProductResponse> getAllProducts() {
+        return productService.getAllProducts();
+    }
+
     @GetMapping("/filtered")
-    public List<ProductResponse> getFilteredProducts(@RequestParam Long userId, @RequestParam(required = false) Double maxPrice, @RequestParam(required = false) String category) {
+    public List<ProductResponse> getFilteredProducts(
+            @RequestParam Long userId,
+            @RequestParam(required = false) Double maxPrice,
+            @RequestParam(required = false) String category
+    ) {
         return productService.getFilteredProducts(userId, maxPrice, category);
     }
 }
