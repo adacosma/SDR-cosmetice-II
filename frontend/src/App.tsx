@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Header from "./components/Header";
 import Catalogue from "./pages/Catalogue";
 import Profile from "./pages/Profile";
+import Login from "./pages/Login";
+import Recommendations from "./pages/Recommendations";
+import Register from "./pages/Register";
 
 export default function App() {
   return (
@@ -9,6 +12,9 @@ export default function App() {
         <div className="app">
           <Header />
           <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/recommendations" element={<Recommendations />} />
             <Route path="/catalog" element={<Catalogue />} />
             <Route path="/profile" element={<Profile />} />
           </Routes>
