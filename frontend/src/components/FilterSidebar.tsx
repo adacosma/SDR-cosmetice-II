@@ -14,11 +14,11 @@ interface Props {
 }
 
 const skinTypes: { value: SkinType; label: string }[] = [
-    { value: "Dry", label: "Uscat" },
-    { value: "Oily", label: "Gras" },
+    { value: "Dry", label: "Dry" },
+    { value: "Oily", label: "Oily" },
     { value: "Normal", label: "Normal" },
-    { value: "Combination", label: "Mixt" },
-    { value: "Sensitive", label: "Sensibil" },
+    { value: "Combination", label: "Combination" },
+    { value: "Sensitive", label: "Sensitive" },
 ];
 
 export default function FilterSidebar({ filters, categories, onChange }: Props) {
@@ -30,8 +30,8 @@ export default function FilterSidebar({ filters, categories, onChange }: Props) 
         <aside className="filter-sidebar">
             <div className="filter-heading">
                 <div>
-                    <span className="eyebrow">PERSONALIZARE</span>
-                    <h2>Filtreaza</h2>
+                    <span className="eyebrow">CUSTOMIZE</span>
+                    <h2>Filter</h2>
                 </div>
                 <button
                     type="button"
@@ -40,26 +40,26 @@ export default function FilterSidebar({ filters, categories, onChange }: Props) 
                         onChange({ category: "", maxPrice: "", search: "", skinType: "" })
                     }
                 >
-                    Reseteaza
+                    Reset
                 </button>
             </div>
 
             <label className="field-label">
-                Cauta un produs
+                Search a product
                 <input
                     value={filters.search}
                     onChange={(e) => update("search", e.target.value)}
-                    placeholder="Ex. cleanser..."
+                    placeholder="E.g. cleanser..."
                 />
             </label>
 
             <label className="field-label">
-                Categorie
+                Category
                 <select
                     value={filters.category}
                     onChange={(e) => update("category", e.target.value)}
                 >
-                    <option value="">Toate categoriile</option>
+                    <option value="">All categories</option>
                     {categories.map((category) => (
                         <option key={category} value={category}>
                             {category}
@@ -69,18 +69,18 @@ export default function FilterSidebar({ filters, categories, onChange }: Props) 
             </label>
 
             <label className="field-label">
-                Pret maxim
+                Max price
                 <input
                     type="number"
                     min="0"
                     value={filters.maxPrice}
                     onChange={(e) => update("maxPrice", e.target.value)}
-                    placeholder="Fara limita"
+                    placeholder="No limit"
                 />
             </label>
 
             <div className="field-label">
-                Tip de ten
+                Skin type
                 <div className="skin-options">
                     {skinTypes.map((skin) => (
                         <button
@@ -102,7 +102,7 @@ export default function FilterSidebar({ filters, categories, onChange }: Props) 
             </div>
 
             <p className="filter-note">
-                Filtrele sunt aplicate local, in browser, pe produsele incarcate din baza de date.
+                Filters are applied locally in the browser to products loaded from the database.
             </p>
         </aside>
     );

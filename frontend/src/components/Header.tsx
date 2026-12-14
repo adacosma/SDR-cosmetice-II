@@ -1,24 +1,24 @@
 import { NavLink } from "react-router-dom";
 
 export default function Header() {
-  return (
-      <header className="site-header">
-        <NavLink to="/" className="brand-mark">
-          <span className="brand-icon">s.</span>
-          <span>
+    return (
+        <header className="site-header">
+            <NavLink to="/" className="brand-mark">
+                <span className="brand-icon">s.</span>
+                <span>
           skinmatch
           <small>skincare, made personal</small>
         </span>
-        </NavLink>
+            </NavLink>
 
-        <nav>
-          <NavLink to="/catalog">Catalog</NavLink>
-          <NavLink to="/profile">Profil</NavLink>
-        </nav>
+            <nav>
+                <NavLink to="/catalog">Catalogue</NavLink>
+                <NavLink to="/profile">Profile</NavLink>
+            </nav>
 
-        <NavLink className="header-cta" to="/login">
-          Contul meu <span>↗</span>
-        </NavLink>
-      </header>
-  );
+            <NavLink className="header-cta" to="/login">
+                My account <span>↗</span>
+            </NavLink>
+        </header>
+    );
 }

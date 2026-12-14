@@ -12,7 +12,7 @@ export default function ProductCard({ product, onRate }: Props) {
         <article className="product-card">
             <ProductPlaceholder label={product.label} brand={product.brand} />
             <div className="product-card-content">
-                <span className="eyebrow">{product.brand || "Brand indisponibil"}</span>
+                <span className="eyebrow">{product.brand || "Brand unavailable"}</span>
                 <h3>{product.name}</h3>
                 <p className="product-category">{product.label}</p>
                 <div className="product-card-bottom">
@@ -21,7 +21,7 @@ export default function ProductCard({ product, onRate }: Props) {
                 </div>
                 {onRate && (
                     <div className="rate-row">
-                        <span>Evalueaza</span>
+                        <span>Rate</span>
                         <RatingStars
                             value={0}
                             onChange={(rating) => onRate(product.id, rating)}
