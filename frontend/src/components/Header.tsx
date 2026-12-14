@@ -1,24 +1,31 @@
-import { NavLink } from "react-router-dom";
+
+import { NavLink, useLocation } from "react-router-dom";
 
 export default function Header() {
-    return (
-        <header className="site-header">
-            <NavLink to="/" className="brand-mark">
-                <span className="brand-icon">s.</span>
-                <span>
+  const location = useLocation();
+
+  if (location.pathname === "/login" || location.pathname === "/register") {
+    return null;
+  }
+
+  return (
+    <header className="site-header">
+      <NavLink to="/" className="brand-mark">
+        <span className="brand-icon">s.</span>
+        <span>
           skinmatch
           <small>skincare, made personal</small>
         </span>
-            </NavLink>
+      </NavLink>
 
-            <nav>
-                <NavLink to="/catalog">Catalogue</NavLink>
-                <NavLink to="/profile">Profile</NavLink>
-            </nav>
+      <nav>
+        <NavLink to="/recommendations">Recommendations</NavLink>
+        <NavLink to="/catalog">All products</NavLink>
+      </nav>
 
-            <NavLink className="header-cta" to="/login">
-                My account <span>↗</span>
-            </NavLink>
-        </header>
-    );
+      <NavLink className="header-cta" to="/profile">
+        My profile
+      </NavLink>
+    </header>
+  );
 }

@@ -70,6 +70,7 @@ a {
 
 .brand-mark {
     display: flex;
+    flex-direction: row;
     align-items: center;
     gap: 11px;
     font-weight: 700;
