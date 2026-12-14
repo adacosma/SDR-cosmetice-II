@@ -16,13 +16,8 @@ public class JwtService {
     private final SecretKey key;
     private final long expiration;
 
-    public JwtService(
-            @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration}") long expiration
-    ) {
-        this.key = Keys.hmacShaKeyFor(
-                Decoders.BASE64.decode(secret)
-        );
+    public JwtService(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}") long expiration) {
+        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
         this.expiration = expiration;
     }
 

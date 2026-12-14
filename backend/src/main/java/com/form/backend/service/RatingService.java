@@ -22,11 +22,7 @@ public class RatingService {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
 
-    public RatingService(
-            RatingRepository ratingRepository,
-            UserRepository userRepository,
-            ProductRepository productRepository
-    ) {
+    public RatingService(RatingRepository ratingRepository, UserRepository userRepository, ProductRepository productRepository) {
         this.ratingRepository = ratingRepository;
         this.userRepository = userRepository;
         this.productRepository = productRepository;
@@ -41,30 +37,17 @@ public class RatingService {
                 request.rating() < 1 ||
                 request.rating() > 5) {
 
-            throw new IllegalArgumentException(
-                    "Rating 1-5."
-            );
+            throw new IllegalArgumentException("Rating 1-5.");
         }
 
         User user = userRepository.findById(request.userId())
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "No such user."
-                        )
-                );
+                .orElseThrow(() -> new IllegalArgumentException("No such user."));
 
         Product product = productRepository.findById(request.productId())
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "No such product."
-                        )
-                );
+                .orElseThrow(() -> new IllegalArgumentException("No such product."));
 
         Rating rating = ratingRepository
-                .findByUserIdAndProductId(
-                        request.userId(),
-                        request.productId()
-                )
+                .findByUserIdAndProductId(request.userId(), request.productId())
                 .orElseGet(Rating::new);
 
         rating.setUser(user);

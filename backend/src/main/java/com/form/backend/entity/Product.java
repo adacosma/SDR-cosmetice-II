@@ -1,9 +1,11 @@
 package com.form.backend.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
 
 @Entity
 @Table(name = "products")
+@Getter
 public class Product {
 
     @Id
@@ -26,16 +28,4 @@ public class Product {
     private Boolean normal;
     private Boolean oily;
     private Boolean sensitive;
-
-    public Long getId() { return id; }
-    public String getLabel() { return label; }
-    public String getBrand() { return brand; }
-    public String getName() { return name; }
-    public Double getPrice() { return price; }
-    public String getIngredients() { return ingredients; }
-    public Boolean getCombination() { return combination; }
-    public Boolean getDry() { return dry; }
-    public Boolean getNormal() { return normal; }
-    public Boolean getOily() { return oily; }
-    public Boolean getSensitive() { return sensitive; }
 }

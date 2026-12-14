@@ -1,13 +1,15 @@
 package com.form.backend.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 @Entity
 @Table(
         name = "ratings",
-        uniqueConstraints = @UniqueConstraint(
-                columnNames = {"user_id", "product_id"}
-        )
+        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "product_id"})
 )
 public class Rating {
 
@@ -26,20 +28,4 @@ public class Rating {
     @Column(nullable = false)
     private Integer rating;
 
-    public Long getId() { return id; }
-    public User getUser() { return user; }
-    public Product getProduct() { return product; }
-    public Integer getRating() { return rating; }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public void setProduct(Product product) {
-        this.product = product;
-    }
-
-    public void setRating(Integer rating) {
-        this.rating = rating;
-    }
 }

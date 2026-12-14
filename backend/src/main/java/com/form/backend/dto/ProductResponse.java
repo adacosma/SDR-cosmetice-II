@@ -1,6 +1,4 @@
-
 package com.form.backend.dto;
-
 import com.form.backend.entity.Product;
 
 public record ProductResponse(
