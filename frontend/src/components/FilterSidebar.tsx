@@ -101,7 +101,7 @@ export default function FilterSidebar({ filters, categories, onChange }: Props) 
                 </div>
             </div>
 
-           
+
         </aside>
     );
 }

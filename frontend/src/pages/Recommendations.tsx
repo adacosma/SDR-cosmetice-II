@@ -1,20 +1,29 @@
-
 import { useEffect, useMemo, useState } from "react";
+import ProductDetailsModal from "../components/ProductDetailsModal";
 import ProductGrid from "../components/ProductGrid";
+import RateProductModal from "../components/RateProductModal";
 import { getProducts } from "../services/productService";
+import { saveRating } from "../services/ratingService";
 import { getRecommendations } from "../services/recommendationService";
+import { getUserProfile } from "../services/userService";
 import type { Product } from "../types/Product";
 
 export default function Recommendations() {
+    const initialUserId = Number(localStorage.getItem("skinmatch_user_id")) || 0;
+
     const [products, setProducts] = useState<Product[]>([]);
     const [recommended, setRecommended] = useState<Product[]>([]);
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [ratingProduct, setRatingProduct] = useState<Product | null>(null);
+    const [userRatingsMap, setUserRatingsMap] = useState<Record<number, number>>({});
     const [maxPrice, setMaxPrice] = useState("");
     const [category, setCategory] = useState("");
     const [loading, setLoading] = useState(false);
 
     const [message, setMessage] = useState(
-        "Log in to generate personalized recommendations."
+        initialUserId ? "" : "Log in to generate personalized recommendations."
     );
+    const [error, setError] = useState("");
 
     const categories = useMemo(
         () =>
@@ -25,8 +34,54 @@ export default function Recommendations() {
     useEffect(() => {
         getProducts()
             .then(setProducts)
-            .catch((e) => setMessage(e.message));
+            .catch((e) => setError(e instanceof Error ? e.message : "Could not load products."));
+
+        const userId = Number(localStorage.getItem("skinmatch_user_id"));
+        if (userId) {
+            getUserProfile(userId)
+                .then((profile) => {
+                    const map: Record<number, number> = {};
+                    for (const r of profile.ratings) {
+                        map[r.productId] = r.rating;
+                    }
+                    setUserRatingsMap(map);
+                })
+                .catch(() => {
+                });
+        }
     }, []);
+
+    const handleSubmitRating = async (productId: number, rating: number): Promise<void> => {
+        const userId = Number(localStorage.getItem("skinmatch_user_id"));
+        if (!userId) {
+            setError("To rate products, you must be signed in.");
+            return;
+        }
+
+        setError("");
+
+        try {
+            await saveRating(userId, productId, rating);
+            setUserRatingsMap((prev) => ({ ...prev, [productId]: rating }));
+
+            const updatedProducts = await getProducts().catch(() => null);
+            if (updatedProducts) {
+                setProducts(updatedProducts);
+                setRecommended((prev) =>
+                    prev.map((item) => {
+                        const fresh = updatedProducts.find((p) => p.id === item.id);
+                        return fresh ?? item;
+                    })
+                );
+                setSelectedProduct((prev) => {
+                    if (!prev || prev.id !== productId) return prev;
+                    return updatedProducts.find((p) => p.id === productId) ?? prev;
+                });
+            }
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Could not save rating.");
+        }
+    };
 
     const generate = async () => {
         const userId = Number(localStorage.getItem("skinmatch_user_id"));
@@ -37,11 +92,14 @@ export default function Recommendations() {
         }
 
         const candidates = products.filter(
-            (p) => (!maxPrice || p.price <= Number(maxPrice)) && (!category || p.label === category)
+            (p) =>
+                (!maxPrice || p.price <= Number(maxPrice)) &&
+                (!category || p.label === category)
         );
 
         setLoading(true);
         setMessage("");
+        setError("");
 
         try {
             const result = await getRecommendations(
@@ -53,7 +111,8 @@ export default function Recommendations() {
             const ids = result.recommendations.map((r) => Number(r.id));
 
             setRecommended(
-                ids.map((id) => products.find((p) => p.id === id))
+                ids
+                    .map((id) => products.find((p) => p.id === id))
                     .filter((p): p is Product => Boolean(p))
             );
 
@@ -63,7 +122,7 @@ export default function Recommendations() {
                 );
             }
         } catch (e) {
-            setMessage(
+            setError(
                 e instanceof Error ? e.message : "Unable to retrieve recommendations."
             );
         } finally {
@@ -114,7 +173,8 @@ export default function Recommendations() {
                 </div>
             </section>
 
-            {message && (<div className="notice-state">{message}</div>)}
+            {error && <div className="inline-alert">{error}</div>}
+            {message && <div className="notice-state">{message}</div>}
 
             {recommended.length > 0 && (
                 <section className="recommend-results">
@@ -129,9 +189,28 @@ export default function Recommendations() {
                         </span>
                     </div>
 
-                    <ProductGrid products={recommended} />
+                    <ProductGrid
+                        products={recommended}
+                        userRatingsMap={userRatingsMap}
+                        onRateClick={(product) => setRatingProduct(product)}
+                        onSelect={(product) => setSelectedProduct(product)}
+                    />
                 </section>
             )}
+
+            <RateProductModal
+                product={ratingProduct}
+                onClose={() => setRatingProduct(null)}
+                onSubmit={handleSubmitRating}
+            />
+
+            <ProductDetailsModal
+                product={selectedProduct}
+                userRating={
+                    selectedProduct ? (userRatingsMap[selectedProduct.id] ?? null) : null
+                }
+                onClose={() => setSelectedProduct(null)}
+            />
         </main>
     );
 }
