@@ -22,10 +22,7 @@ public class UserController {
     }
 
     @PatchMapping("/{userId}/skin-type")
-    public UserProfileResponse updateSkinType(
-            @PathVariable Long userId,
-            @RequestBody UpdateSkinTypeRequest request
-    ) {
+    public UserProfileResponse updateSkinType(@PathVariable Long userId, @RequestBody UpdateSkinTypeRequest request) {
         return userProfileService.updateSkinType(userId, request.skinType());
     }
 }

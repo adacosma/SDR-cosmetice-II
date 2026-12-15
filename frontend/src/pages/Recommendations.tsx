@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import ProductDetailsModal from "../components/ProductDetailsModal";
 import ProductGrid from "../components/ProductGrid";
@@ -6,7 +7,7 @@ import { getProducts } from "../services/productService";
 import { saveRating } from "../services/ratingService";
 import { getRecommendations } from "../services/recommendationService";
 import { getUserProfile } from "../services/userService";
-import type { Product } from "../types/Product";
+import type { Product, SkinType } from "../types/Product";
 
 export default function Recommendations() {
     const initialUserId = Number(localStorage.getItem("skinmatch_user_id")) || 0;
@@ -16,6 +17,7 @@ export default function Recommendations() {
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
     const [ratingProduct, setRatingProduct] = useState<Product | null>(null);
     const [userRatingsMap, setUserRatingsMap] = useState<Record<number, number>>({});
+    const [skinType, setSkinType] = useState<SkinType | null>(null);
     const [maxPrice, setMaxPrice] = useState("");
     const [category, setCategory] = useState("");
     const [loading, setLoading] = useState(false);
@@ -40,6 +42,8 @@ export default function Recommendations() {
         if (userId) {
             getUserProfile(userId)
                 .then((profile) => {
+                    setSkinType(profile.skinType);
+
                     const map: Record<number, number> = {};
                     for (const r of profile.ratings) {
                         map[r.productId] = r.rating;
@@ -50,6 +54,26 @@ export default function Recommendations() {
                 });
         }
     }, []);
+
+    const isCompatible = (product: Product) => {
+        if (!skinType) return false;
+
+        const skinTypes: Record<SkinType, boolean> = {
+            Dry: product.dry,
+            Oily: product.oily,
+            Normal: product.normal,
+            Combination: product.combination,
+            Sensitive: product.sensitive,
+        };
+
+        const values = Object.values(skinTypes);
+
+        if (values.every(Boolean) || values.every((value) => !value)) {
+            return true;
+        }
+
+        return skinTypes[skinType];
+    };
 
     const handleSubmitRating = async (productId: number, rating: number): Promise<void> => {
         const userId = Number(localStorage.getItem("skinmatch_user_id"));
@@ -93,9 +117,16 @@ export default function Recommendations() {
 
         const candidates = products.filter(
             (p) =>
+                isCompatible(p) &&
                 (!maxPrice || p.price <= Number(maxPrice)) &&
                 (!category || p.label === category)
         );
+
+        if (!candidates.length) {
+            setRecommended([]);
+            setMessage("No compatible products found for your selected filters.");
+            return;
+        }
 
         setLoading(true);
         setMessage("");
@@ -136,6 +167,7 @@ export default function Recommendations() {
                 <div>
                     <h2>What are you looking for today?</h2>
                     <p>Your skin type is taken from your profile. Here, you can choose additional preferences.</p>
+                    {skinType && <p>Skin type: <strong>{skinType}</strong></p>}
                 </div>
 
                 <div className="recommend-controls">
@@ -166,7 +198,7 @@ export default function Recommendations() {
                     <button
                         className="button-primary"
                         onClick={generate}
-                        disabled={loading}
+                        disabled={loading || !skinType}
                     >
                         {loading ? "Generating..." : "Generate recommendations"}
                     </button>
@@ -180,7 +212,6 @@ export default function Recommendations() {
                 <section className="recommend-results">
                     <div className="section-title">
                         <div>
-                            <span className="eyebrow">YOUR MATCH</span>
                             <h2>Top 5 Recommendations</h2>
                         </div>
 

@@ -45,7 +45,7 @@ public class AuthService {
         User user = new User();
         user.setUsername(request.username());
         user.setEmail(request.email());
-        user.setPasswordHash(sha256Hex(request.password()));
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setSkinType(request.skinType());
 
         user = userRepository.save(user);
@@ -58,16 +58,10 @@ public class AuthService {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid login."));
 
-        String storedHash = user.getPasswordHash();
-        boolean matches;
-
-        if (storedHash != null && (storedHash.startsWith("$2a$") || storedHash.startsWith("$2b$") || storedHash.startsWith("$2y$"))) {
-            matches = passwordEncoder.matches(request.password(), storedHash);
-        } else {
-            matches = sha256Hex(request.password()).equalsIgnoreCase(storedHash);
-        }
-
-        if (!matches) {
+        if (!passwordEncoder.matches(
+                request.password(),
+                user.getPasswordHash()
+        )) {
             throw new IllegalArgumentException("Invalid login.");
         }
 

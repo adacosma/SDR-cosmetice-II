@@ -23,11 +23,7 @@ public class ProductController {
     }
 
     @GetMapping("/filtered")
-    public List<ProductResponse> getFilteredProducts(
-            @RequestParam Long userId,
-            @RequestParam(required = false) Double maxPrice,
-            @RequestParam(required = false) String category
-    ) {
+    public List<ProductResponse> getFilteredProducts(@RequestParam Long userId, @RequestParam(required = false) Double maxPrice, @RequestParam(required = false) String category) {
         return productService.getFilteredProducts(userId, maxPrice, category);
     }
 }

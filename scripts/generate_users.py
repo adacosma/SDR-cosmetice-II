@@ -1,4 +1,4 @@
-import hashlib
+import bcrypt
 import os
 import random
 from pathlib import Path
@@ -17,7 +17,7 @@ DB_CONFIG = {
 }
 
 RANDOM_SEED = 42
-NUM_USERS = 200
+NUM_USERS = 50
 PLAIN_PASSWORD = str(os.getenv("USERS_PASS"))
 
 FIRST_NAMES = [
@@ -45,7 +45,10 @@ random.seed(RANDOM_SEED)
 
 
 def hash_password(plain_password: str) -> str:
-    return hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+    return bcrypt.hashpw(
+        plain_password.encode("utf-8"),
+        bcrypt.gensalt(prefix=b"2a")
+    ).decode("utf-8")
 
 
 def generate_users(count: int = NUM_USERS, plain_password: str = PLAIN_PASSWORD):
@@ -72,6 +75,8 @@ def main():
         cursor = connection.cursor()
 
         users = generate_users(NUM_USERS, PLAIN_PASSWORD)
+
+        cursor.execute("DELETE FROM users;")
 
         cursor.executemany("""
             INSERT INTO public.users (id, username, email, password_hash, skin_type)
