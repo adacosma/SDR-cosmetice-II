@@ -101,9 +101,7 @@ export default function FilterSidebar({ filters, categories, onChange }: Props) 
                 </div>
             </div>
 
-            <p className="filter-note">
-                Filters are applied locally in the browser to products loaded from the database.
-            </p>
+           
         </aside>
     );
 }

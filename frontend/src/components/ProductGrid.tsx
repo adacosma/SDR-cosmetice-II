@@ -4,14 +4,14 @@ import ProductCard from "./ProductCard";
 interface Props {
     products: Product[];
     userRatingsMap?: Record<number, number>;
-    onRate?: (productId: number, rating: number) => void;
+    onRateClick?: (product: Product) => void;
     onSelect?: (product: Product) => void;
 }
 
 export default function ProductGrid({
                                         products,
                                         userRatingsMap,
-                                        onRate,
+                                        onRateClick,
                                         onSelect,
                                     }: Props) {
     if (products.length === 0) {
@@ -31,7 +31,7 @@ export default function ProductGrid({
                     key={product.id}
                     product={product}
                     userRating={userRatingsMap?.[product.id] ?? 0}
-                    onRate={onRate}
+                    onRateClick={onRateClick}
                     onSelect={onSelect}
                 />
             ))}

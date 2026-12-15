@@ -18,11 +18,6 @@ const SKIN_TYPES: SkinType[] = [
     "Sensitive",
 ];
 
-type RatedItem = RatedProduct & {
-    averageRating?: number | null;
-    ratingCount?: number | null;
-};
-
 interface ModalDetails {
     product: Product;
     userRating: number;
@@ -96,7 +91,9 @@ export default function Profile() {
         }
     };
 
-    const openProductModal = (item: RatedItem) => {
+    const openProductModal = (item: RatedProduct) => {
+        const fullProduct = productsById[item.productId];
+
         const fallbackProduct: Product = {
             id: item.productId,
             name: item.name,
@@ -111,16 +108,11 @@ export default function Profile() {
             sensitive: false,
         };
 
-        const avg =
-            item.averageRating != null && !Number.isNaN(Number(item.averageRating))
-                ? Number(item.averageRating)
-                : null;
-
         setModalDetails({
-            product: productsById[item.productId] ?? fallbackProduct,
+            product: fullProduct ?? fallbackProduct,
             userRating: item.rating,
-            averageRating: avg,
-            ratingCount: item.ratingCount ?? null,
+            averageRating: fullProduct?.averageRating ?? null,
+            ratingCount: fullProduct?.ratingCount ?? null,
         });
     };
 
@@ -231,9 +223,9 @@ export default function Profile() {
                                     <h2>Rated products</h2>
                                 </div>
                                 <span className="result-count">
-                  {profile.ratings.length}{" "}
+                                    {profile.ratings.length}{" "}
                                     {profile.ratings.length === 1 ? "product" : "products"}
-                </span>
+                                </span>
                             </div>
 
                             {profile.ratings.length === 0 ? (
@@ -244,12 +236,14 @@ export default function Profile() {
                                 </div>
                             ) : (
                                 <div className="product-grid">
-                                    {(profile.ratings as RatedItem[]).map((item) => {
+                                    {profile.ratings.map((item) => {
+                                        const full = productsById[item.productId];
                                         const avg =
-                                            item.averageRating != null &&
-                                            !Number.isNaN(Number(item.averageRating))
-                                                ? Number(item.averageRating)
+                                            full?.averageRating != null &&
+                                            !Number.isNaN(Number(full.averageRating))
+                                                ? Number(full.averageRating)
                                                 : null;
+                                        const count = full?.ratingCount ?? null;
 
                                         return (
                                             <article
@@ -259,9 +253,9 @@ export default function Profile() {
                                                 style={{ cursor: "pointer" }}
                                             >
                                                 <div className="product-card-content">
-                          <span className="eyebrow">
-                            {item.brand || "Brand unavailable"}
-                          </span>
+                                                    <span className="eyebrow">
+                                                        {item.brand || "Brand unavailable"}
+                                                    </span>
                                                     <h3>{item.name}</h3>
                                                     <p className="product-category">{item.label}</p>
 
@@ -296,14 +290,14 @@ export default function Profile() {
                                                                 fontWeight: 700,
                                                             }}
                                                         >
-                              {avg != null ? avg.toFixed(1) : "—"}
+                                                            {avg != null ? avg.toFixed(1) : "—"}
                                                             <span
                                                                 aria-hidden="true"
                                                                 style={{ color: "#D4AF37", fontSize: "1.1rem" }}
                                                             >
-                                ★
-                              </span>
-                                                            {item.ratingCount != null && (
+                                                                ★
+                                                            </span>
+                                                            {count != null && (
                                                                 <span
                                                                     style={{
                                                                         fontWeight: 400,
@@ -311,11 +305,11 @@ export default function Profile() {
                                                                         color: "#5c4a50",
                                                                     }}
                                                                 >
-                                  ({item.ratingCount}{" "}
-                                                                    {item.ratingCount === 1 ? "rating" : "ratings"})
-                                </span>
+                                                                    ({count}{" "}
+                                                                    {count === 1 ? "rating" : "ratings"})
+                                                                </span>
                                                             )}
-                            </span>
+                                                        </span>
                                                     </div>
                                                 </div>
                                             </article>
