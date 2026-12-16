@@ -1,8 +1,16 @@
-
 from collections import defaultdict
 from math import sqrt
 
-MIN_COMMON_RATINGS = 2
+
+MIN_COMMON_RATINGS = 5
+
+SIGNIFICANCE_CAP = 10
+
+
+SHRINKAGE = 1.0
+
+
+MIN_VOTERS = 2
 
 
 def pearson_similarity(ratings_a, ratings_b):
@@ -36,7 +44,9 @@ def pearson_similarity(ratings_a, ratings_b):
     if denominator == 0:
         return 0.0
 
-    return numerator / denominator
+    significance = min(len(common_products), SIGNIFICANCE_CAP) / SIGNIFICANCE_CAP
+
+    return (numerator / denominator) * significance
 
 
 def get_collaborative_scores(user_id, candidate_products, ratings):
@@ -82,6 +92,7 @@ def get_collaborative_scores(user_id, candidate_products, ratings):
 
         numerator = 0.0
         denominator = 0.0
+        voters = 0
 
         for neighbor_id, similarity in neighbors:
             neighbor_ratings = user_item[neighbor_id]
@@ -96,11 +107,12 @@ def get_collaborative_scores(user_id, candidate_products, ratings):
             )
 
             denominator += abs(similarity)
+            voters += 1
 
-        if denominator == 0:
+        if denominator == 0 or voters < MIN_VOTERS:
             continue
 
-        predicted_rating = target_mean + numerator / denominator
+        predicted_rating = target_mean + numerator / (denominator + SHRINKAGE)
         predicted_rating = max(1.0, min(5.0, predicted_rating))
 
         scores[product_id] = (predicted_rating - 1.0) / 4.0
