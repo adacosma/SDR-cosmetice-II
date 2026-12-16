@@ -2,14 +2,10 @@ from collections import defaultdict
 from math import sqrt
 
 
-MIN_COMMON_RATINGS = 5
+MIN_COMMON_RATINGS = 3
 
-SIGNIFICANCE_CAP = 10
-
-
+SIGNIFICANCE_CAP = 6
 SHRINKAGE = 1.0
-
-
 MIN_VOTERS = 2
 
 

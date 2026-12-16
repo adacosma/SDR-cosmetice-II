@@ -120,7 +120,6 @@ def generate_ratings(users, products):
             user = random.choice(least_loaded)
             selected_products[user["id"]].add(product_id)
 
-    # Completam rating-urile fiecarui user pana la tinta
     for user in users:
         user_id = user["id"]
         skin_type = user["skin_type"]
@@ -216,7 +215,6 @@ def main():
 
         ratings = generate_ratings(users, products)
 
-        # Stergem doar rating-urile userilor generati
         cursor.execute("""
             DELETE FROM ratings
             WHERE user_id IN (
